@@ -17,6 +17,7 @@ const DATA_FILE = path.join(DATA_DIR, 'content.json');
 const DOWNLOAD_DIR = path.join(DATA_DIR, 'downloads');
 const INSTALLER_PATH = path.join(DOWNLOAD_DIR, 'EclipseLauncher-Setup.exe');
 const INSTALLER_META = path.join(DATA_DIR, 'installer.json');
+const DOWNLOADS_COUNT_FILE = path.join(DATA_DIR, 'downloads_count.json');
 
 const DEFAULTS = {
   title: 'EclipseLauncher',
@@ -24,6 +25,7 @@ const DEFAULTS = {
   heroText: 'Скачайте лаунчер, установите и играйте. Основа проекта в Telegram.',
   badgeText: 'Релиз совсем скоро · 30 декабря',
   releaseDate: '2026-12-30',
+  launcherVersion: '1.0.0',
   telegramUrl: 'https://t.me/eclipselaunch',
   downloadEnabled: false,
   downloadUrl: '/api/download',
@@ -96,6 +98,7 @@ function normalize(raw) {
   out.heroText = str(r.heroText, DEFAULTS.heroText, 500);
   out.badgeText = str(r.badgeText, DEFAULTS.badgeText, 120);
   out.releaseDate = /^\d{4}-\d{2}-\d{2}$/.test(String(r.releaseDate || '')) ? r.releaseDate : DEFAULTS.releaseDate;
+  out.launcherVersion = str(r.launcherVersion, DEFAULTS.launcherVersion, 40).trim() || DEFAULTS.launcherVersion;
   out.telegramUrl = fixUrl(r.telegramUrl) || DEFAULTS.telegramUrl;
   out.downloadEnabled = r.downloadEnabled === true;
   out.downloadUrl = '/api/download';
@@ -125,18 +128,43 @@ function writeContent(d) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(d, null, 2));
 }
 
+function sha256File(file) {
+  const h = crypto.createHash('sha256');
+  const buf = fs.readFileSync(file);
+  h.update(buf);
+  return h.digest('hex');
+}
+
 function readInstallerMeta() {
   try {
     const m = JSON.parse(fs.readFileSync(INSTALLER_META, 'utf8'));
-    if (m && typeof m === 'object') return { filename: m.filename || 'EclipseLauncher-Setup.exe', size: Number(m.size) || 0, updatedAt: m.updatedAt || null };
+    if (m && typeof m === 'object') return { filename: m.filename || 'EclipseLauncher-Setup.exe', size: Number(m.size) || 0, sha256: m.sha256 || null, updatedAt: m.updatedAt || null };
   } catch {}
   let stat = null;
   try { stat = fs.statSync(INSTALLER_PATH); } catch {}
-  return { filename: 'EclipseLauncher-Setup.exe', size: stat ? stat.size : 0, updatedAt: stat ? stat.mtime.toISOString() : null };
+  let sha = null;
+  try { if (stat) sha = sha256File(INSTALLER_PATH); } catch {}
+  return { filename: 'EclipseLauncher-Setup.exe', size: stat ? stat.size : 0, sha256: sha, updatedAt: stat ? stat.mtime.toISOString() : null };
 }
 
 function writeInstallerMeta(m) {
   fs.writeFileSync(INSTALLER_META, JSON.stringify(m, null, 2));
+}
+
+function readDownloadCount() {
+  try {
+    const d = JSON.parse(fs.readFileSync(DOWNLOADS_COUNT_FILE, 'utf8'));
+    return Number(d && d.count) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function incrementDownloadCount() {
+  try {
+    const n = readDownloadCount() + 1;
+    fs.writeFileSync(DOWNLOADS_COUNT_FILE, JSON.stringify({ count: n }));
+  } catch {}
 }
 
 /* ---------- auth tokens ---------- */
@@ -211,6 +239,8 @@ app.use((req, res, next) => {
   res.set('Referrer-Policy', 'no-referrer');
   res.set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
   res.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+  const isSecure = req.secure || String(req.headers['x-forwarded-proto'] || '').toLowerCase() === 'https';
+  if (isSecure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   next();
 });
 
@@ -221,7 +251,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/content', (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ ...readContent(), installer: readInstallerMeta() });
+  res.json({ ...readContent(), installer: readInstallerMeta(), downloadCount: readDownloadCount() });
 });
 
 app.post('/api/auth/register', rateLimit('register', 20, 10 * 60 * 1000), async (req, res) => {
@@ -276,6 +306,14 @@ app.get('/api/download', (req, res) => {
   const c = readContent();
   if (!c.downloadEnabled) return res.status(403).send('Скачивание лаунчера пока закрыто.');
   if (!fs.existsSync(INSTALLER_PATH)) return res.status(404).send('Установщик ещё не загружен.');
+  incrementDownloadCount();
+  const meta = readInstallerMeta();
+  res.download(INSTALLER_PATH, meta.filename || 'EclipseLauncher-Setup.exe');
+});
+
+app.get('/api/update', (req, res) => {
+  if (!fs.existsSync(INSTALLER_PATH)) return res.status(404).send('Установщик ещё не загружен.');
+  incrementDownloadCount();
   const meta = readInstallerMeta();
   res.download(INSTALLER_PATH, meta.filename || 'EclipseLauncher-Setup.exe');
 });
@@ -336,15 +374,16 @@ app.post('/api/admin/installer', checkAdmin, express.raw({ type: '*/*', limit: '
   try {
     if (!Buffer.isBuffer(req.body) || req.body.length === 0) throw new Error('Файл не получен');
     fs.mkdirSync(DOWNLOAD_DIR, { recursive: true });
-    const tmp = INSTALLER_PATH + '.upload.tmp';
-    fs.writeFileSync(tmp, req.body);
-    fs.renameSync(tmp, INSTALLER_PATH);
     let filename = 'EclipseLauncher-Setup.exe';
     try {
       const raw = decodeURIComponent(String(req.headers['x-filename'] || ''));
       filename = path.basename(raw).replace(/[^\w.\-() ]/g, '_').slice(0, 120) || filename;
     } catch {}
-    const meta = { filename, size: req.body.length, updatedAt: new Date().toISOString() };
+    const tmp = INSTALLER_PATH + '.upload.tmp';
+    fs.writeFileSync(tmp, req.body);
+    const hash = crypto.createHash('sha256').update(req.body).digest('hex');
+    fs.renameSync(tmp, INSTALLER_PATH);
+    const meta = { filename, size: req.body.length, sha256: hash, updatedAt: new Date().toISOString() };
     writeInstallerMeta(meta);
     res.json({ ok: true, installer: meta });
   } catch (e) {
@@ -357,8 +396,32 @@ app.use((err, req, res, next) => {
   res.status(500).json({ ok: false, error: (err && err.message) || 'Ошибка сервера' });
 });
 
-app.listen(PORT, async () => {
+function loadTlsOptions() {
+  let key = process.env.ECL_HTTPS_KEY || '';
+  let cert = process.env.ECL_HTTPS_CERT || '';
+  const keyFile = process.env.ECL_HTTPS_KEY_FILE;
+  const certFile = process.env.ECL_HTTPS_CERT_FILE;
+  if (keyFile) { try { key = fs.readFileSync(keyFile, 'utf8'); } catch {} }
+  if (certFile) { try { cert = fs.readFileSync(certFile, 'utf8'); } catch {} }
+  if (!key) { try { key = fs.readFileSync(path.join(DATA_DIR, 'https', 'key.pem'), 'utf8'); } catch {} }
+  if (!cert) { try { cert = fs.readFileSync(path.join(DATA_DIR, 'https', 'cert.pem'), 'utf8'); } catch {} }
+  if (key && cert) return { key, cert };
+  return null;
+}
+
+async function startServer() {
   try { await db.ensureTables(); } catch {}
   try { await accounts.ensureAdmin(); } catch {}
-  console.log('Eclipse site on port ' + PORT);
-});
+  const tlsOpts = loadTlsOptions();
+  if (tlsOpts) {
+    const https = require('https');
+    https.createServer(tlsOpts, app).listen(PORT, () => {
+      console.log('Eclipse site (HTTPS) on port ' + PORT);
+    });
+  } else {
+    app.listen(PORT, () => {
+      console.log('Eclipse site (HTTP) on port ' + PORT);
+    });
+  }
+}
+startServer();

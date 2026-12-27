@@ -125,6 +125,9 @@ td .btn{margin-right:6px}
         <div><label for="fReleaseDate">Дата релиза</label><input id="fReleaseDate" type="date"></div>
       </div>
       <div class="row">
+        <div><label for="fLauncherVersion">Версия лаунчера (автообновление)</label><input id="fLauncherVersion" type="text" placeholder="1.0.0"></div>
+      </div>
+      <div class="row">
         <div><label for="fTelegram">Ссылка Telegram</label><input id="fTelegram" type="url" placeholder="https://t.me/..."></div>
       </div>
       <div class="row">
@@ -287,7 +290,7 @@ $('logoutBtn').addEventListener('click', () => {
 function fillGeneral() {
   const map = {
     fTitle: 'title', fSubtitle: 'subtitle', fHeroText: 'heroText', fBadge: 'badgeText',
-    fReleaseDate: 'releaseDate', fTelegram: 'telegramUrl', fDlLabel: 'dlLabel', fTgLabel: 'tgLabel',
+    fReleaseDate: 'releaseDate', fLauncherVersion: 'launcherVersion', fTelegram: 'telegramUrl', fDlLabel: 'dlLabel', fTgLabel: 'tgLabel',
     fCtaTitle: 'ctaTitle', fCtaText: 'ctaText', fFooterText: 'footerText'
   };
   for (const [id, key] of Object.entries(map)) {
@@ -355,7 +358,7 @@ async function saveContent(silent) {
   if (!draft) return;
   draft.changelog = $('fChangelog').value.split('\n').map((s) => s.trim()).filter(Boolean);
   // соберём значения общей вкладки на случай, если обработчики не сработали
-  const map = { fTitle: 'title', fSubtitle: 'subtitle', fHeroText: 'heroText', fBadge: 'badgeText', fReleaseDate: 'releaseDate', fTelegram: 'telegramUrl', fDlLabel: 'dlLabel', fTgLabel: 'tgLabel', fCtaTitle: 'ctaTitle', fCtaText: 'ctaText', fFooterText: 'footerText' };
+  const map = { fTitle: 'title', fSubtitle: 'subtitle', fHeroText: 'heroText', fBadge: 'badgeText', fReleaseDate: 'releaseDate', fLauncherVersion: 'launcherVersion', fTelegram: 'telegramUrl', fDlLabel: 'dlLabel', fTgLabel: 'tgLabel', fCtaTitle: 'ctaTitle', fCtaText: 'ctaText', fFooterText: 'footerText' };
   for (const [id, key] of Object.entries(map)) draft[key] = $(id).value;
   draft.downloadEnabled = $('fDownloadEnabled').checked;
   const btn = $('saveBtn');

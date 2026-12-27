@@ -86,8 +86,8 @@
 ## Лаунчер
 
 - Регистрация в лаунчере отключена, вход — только с аккаунтом сайта.
-- Ссылка «Создайте его на сайте» открывает `ECL_SITE_URL` (по умолчанию `http://eclipselauncher.zapto.org`).
-  Адрес сайта: `http://eclipselauncher.zapto.org` (статичный IP + домен zapto.org).
+- Ссылка «Создайте его на сайте» открывает `ECL_SITE_URL` (по умолчанию `https://eclipselauncher.zapto.org`).
+  Адрес сайта: `https://eclipselauncher.zapto.org` (статичный IP + домен zapto.org, TLS через Cloudflare/обратный прокси).
   Сайт должен слушать порт 80, а база данных — быть доступна через `DATABASE_URL`.
 
 Основа проекта: https://t.me/eclipselaunch
