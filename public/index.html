@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EclipseLauncher</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<meta name="theme-color" content="#05070f">
+<meta name="description" content="EclipseLauncher — сборки Minecraft с модами, скинами и визуалами.">
+<meta property="og:title" content="EclipseLauncher">
+<meta property="og:description" content="Сборки Minecraft с модами, скинами и визуалами.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05070f;
+  --card:rgba(17,24,46,.62);
+  --stroke:rgba(120,140,255,.18);
+  --text:#e8edff;
+  --muted:#98a4c7;
+  --accent:#6c7bff;
+  --accent2:#9b5cff;
+  --accent3:#2de2e6;
+  --radius:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(108,123,255,.4)}
+a{color:inherit}
+
+/* ===== background ===== */
+.bg{position:fixed;inset:0;z-index:-2;overflow:hidden;background:
+  radial-gradient(1200px 700px at 80% -10%, rgba(108,123,255,.20), transparent 60%),
+  radial-gradient(900px 600px at -10% 30%, rgba(155,92,255,.16), transparent 60%),
+  radial-gradient(700px 500px at 50% 110%, rgba(45,226,230,.10), transparent 60%), var(--bg);}
+.bg::after{content:"";position:absolute;inset:0;opacity:.35;
+  background-image:linear-gradient(rgba(120,140,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(120,140,255,.08) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(circle at 50% 30%,#000 20%,transparent 75%);
+  -webkit-mask-image:radial-gradient(circle at 50% 30%,#000 20%,transparent 75%);
+  animation:gridDrift 30s linear infinite;}
+@keyframes gridDrift{from{background-position:0 0}to{background-position:64px 64px}}
+.orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;animation:float 16s ease-in-out infinite}
+.orb.a{width:480px;height:480px;left:-120px;top:-80px;background:radial-gradient(circle,#4b5cff,transparent 65%)}
+.orb.b{width:420px;height:420px;right:-100px;top:20%;background:radial-gradient(circle,#9b5cff,transparent 65%);animation-delay:-5s}
+.orb.c{width:360px;height:360px;left:30%;bottom:-140px;background:radial-gradient(circle,#2de2e6,transparent 65%);animation-delay:-9s}
+@keyframes float{0%,100%{transform:translate3d(0,0,0) scale(1)}33%{transform:translate3d(40px,-30px,0) scale(1.08)}66%{transform:translate3d(-30px,25px,0) scale(.95)}}
+#stars{position:fixed;inset:0;z-index:-1;pointer-events:none}
+
+/* ===== nav ===== */
+.nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;padding:10px 14px;
+  background:rgba(8,12,26,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--stroke);border-radius:999px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);animation:navIn .8s cubic-bezier(.2,.8,.2,1) both;max-width:calc(100vw - 20px);}
+@keyframes navIn{from{opacity:0;transform:translate(-50%,-24px)}to{opacity:1;transform:translate(-50%,0)}}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px;letter-spacing:-.2px;padding:0 6px;white-space:nowrap;text-decoration:none}
+.logo-mark{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 18px rgba(108,123,255,.6);font-size:14px}
+.nav-links{display:flex;gap:4px}
+.nav-links a{padding:8px 12px;border-radius:999px;font-size:13px;color:var(--muted);text-decoration:none;transition:.25s;white-space:nowrap}
+.nav-links a:hover{color:#fff;background:rgba(120,140,255,.12)}
+.btn-mini{padding:9px 16px !important;font-size:13px !important;border-radius:999px !important}
+.auth-btn{width:auto;min-width:64px}
+.auth-btn.logged{background:rgba(108,123,255,.2);border-color:rgba(130,150,255,.45);color:#fff}
+
+/* ===== buttons ===== */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:14px 24px;border-radius:14px;font-weight:700;font-size:15px;text-decoration:none;color:#fff;
+  border:1px solid transparent;cursor:pointer;font-family:inherit;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .25s,opacity .25s;overflow:hidden;isolation:isolate;}
+.btn.primary{background:linear-gradient(135deg,#5b6bff,#8a4dff 55%,#c14dff);box-shadow:0 10px 34px rgba(108,123,255,.42),inset 0 1px 0 rgba(255,255,255,.25);}
+.btn.primary::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.35) 50%,transparent 75%);transform:translateX(-130%);animation:shine 3.4s ease-in-out infinite;}
+@keyframes shine{0%,55%{transform:translateX(-130%)}85%,100%{transform:translateX(130%)}}
+.btn.primary:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 16px 48px rgba(108,123,255,.6),inset 0 1px 0 rgba(255,255,255,.3)}
+.btn.ghost{background:rgba(120,140,255,.10);border-color:var(--stroke);color:var(--text);backdrop-filter:blur(8px)}
+.btn.ghost:hover{background:rgba(120,140,255,.18);transform:translateY(-3px)}
+.btn.disabled{background:rgba(80,92,140,.25);border:1px solid var(--stroke);color:#aab3d6;cursor:not-allowed;box-shadow:none}
+.btn.disabled::before{display:none}
+.btn.disabled:hover{transform:none}
+.btn svg{width:18px;height:18px;flex:0 0 auto}
+
+/* ===== hero ===== */
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:110px;padding-bottom:60px;position:relative}
+.badge{display:inline-flex;align-items:center;gap:9px;padding:8px 14px;border-radius:999px;width:max-content;background:rgba(108,123,255,.12);border:1px solid var(--stroke);font-size:13px;font-weight:600;color:#c3cdff;animation:fadeUp .8s .15s both}
+.dot{width:8px;height:8px;border-radius:50%;background:#3df5a8;box-shadow:0 0 0 0 rgba(61,245,168,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(61,245,168,0)}100%{box-shadow:0 0 0 0 rgba(61,245,168,0)}}
+.hero h1{font-size:clamp(30px,9vw,90px);line-height:.98;letter-spacing:-.04em;margin:22px 0 0;font-weight:800;animation:fadeUp .9s .25s both}
+.grad{background:linear-gradient(100deg,#8f9bff 0%,#c084fc 45%,#5ee7ea 100%);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% auto;animation:gradShift 6s linear infinite}
+@keyframes gradShift{to{background-position:200% center}}
+.hero .sub{font-size:clamp(18px,2.4vw,24px);color:#c8d2f2;margin:20px 0 0;font-weight:600;animation:fadeUp .9s .35s both}
+.hero .desc{max-width:620px;font-size:17px;line-height:1.65;color:var(--muted);margin:14px 0 0;animation:fadeUp .9s .45s both}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px;animation:fadeUp .9s .55s both}
+.hero-meta{display:flex;flex-wrap:wrap;gap:26px;margin-top:38px;animation:fadeUp .9s .65s both}
+.meta{display:flex;flex-direction:column;gap:3px}
+.meta b{font-size:22px;letter-spacing:-.02em}
+.meta span{font-size:13px;color:var(--muted)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+
+.countdown{display:flex;gap:10px;margin-top:30px;animation:fadeUp .9s .55s both;flex-wrap:wrap}
+.cd{min-width:74px;padding:12px 14px;border-radius:16px;text-align:center;background:var(--card);border:1px solid var(--stroke);backdrop-filter:blur(12px)}
+.cd b{display:block;font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cd span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+
+.hero-visual{position:absolute;right:-40px;top:50%;transform:translateY(-50%);width:440px;height:440px;pointer-events:none;animation:fadeIn 1.4s .4s both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.ring{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(120,140,255,.25);animation:spin 28s linear infinite}
+.ring.r2{inset:56px;border-style:solid;border-color:rgba(155,92,255,.2);animation-duration:20s;animation-direction:reverse}
+.ring.r3{inset:112px;border-color:rgba(45,226,230,.22);animation-duration:14s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.core{position:absolute;left:50%;top:50%;width:130px;height:130px;margin:-65px;border-radius:34px;background:linear-gradient(145deg,#6c7bff,#9b5cff 55%,#2de2e6);display:grid;place-items:center;box-shadow:0 0 80px rgba(108,123,255,.55),inset 0 2px 0 rgba(255,255,255,.35);animation:coreFloat 6s ease-in-out infinite}
+@keyframes coreFloat{0%,100%{transform:translateY(-6px) rotate(-6deg)}50%{transform:translateY(8px) rotate(6deg)}}
+.core svg{width:64px;height:64px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.3))}
+.sat{position:absolute;left:50%;top:50%;width:0;height:0}
+.sat .chip{position:absolute;transform:translate(-50%,-50%);padding:9px 14px;border-radius:13px;font-size:12px;font-weight:700;background:rgba(12,18,38,.85);border:1px solid var(--stroke);backdrop-filter:blur(10px);white-space:nowrap;color:#cfd7ff;box-shadow:0 8px 26px rgba(0,0,0,.4);animation:chipFloat 5s ease-in-out infinite}
+@keyframes chipFloat{0%,100%{transform:translate(-50%,-50%) translateY(0)}50%{transform:translate(-50%,-50%) translateY(-10px)}}
+.sat.s2 .chip{animation-delay:-1.7s}
+.sat.s3 .chip{animation-delay:-3.2s}
+.sat.s1 .chip{animation-delay:-.6s}
+
+/* ===== sections ===== */
+section{padding:90px 0;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#93a0ff;margin-bottom:14px}
+.eyebrow::before{content:"";width:22px;height:2px;border-radius:2px;background:linear-gradient(90deg,#6c7bff,#9b5cff)}
+h2{font-size:clamp(30px,4.4vw,46px);letter-spacing:-.03em;line-height:1.08;margin:0 0 14px;font-weight:800}
+.lead{color:var(--muted);font-size:17px;line-height:1.65;max-width:640px;margin:0}
+.reveal{opacity:0;transform:translateY(36px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.reveal.d1{transition-delay:.08s}.reveal.d2{transition-delay:.16s}.reveal.d3{transition-delay:.24s}
+.reveal.d4{transition-delay:.32s}.reveal.d5{transition-delay:.4s}.reveal.d6{transition-delay:.48s}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.feature{position:relative;padding:26px;border-radius:var(--radius);background:var(--card);border:1px solid var(--stroke);backdrop-filter:blur(14px);overflow:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s}
+.feature::before{content:"";position:absolute;inset:0;opacity:0;transition:opacity .35s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(108,123,255,.20),transparent 60%);pointer-events:none}
+.feature:hover{transform:translateY(-6px);border-color:rgba(120,140,255,.4);box-shadow:0 22px 60px rgba(0,0,0,.4)}
+.feature:hover::before{opacity:1}
+.f-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;margin-bottom:18px;background:linear-gradient(140deg,rgba(108,123,255,.22),rgba(155,92,255,.16));border:1px solid var(--stroke);color:#b7c2ff}
+.f-icon svg{width:23px;height:23px}
+.feature h3{margin:0 0 8px;font-size:18px;letter-spacing:-.01em}
+.feature p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
+
+.release-card{display:grid;grid-template-columns:1fr 1.2fr;gap:36px;margin-top:40px;padding:36px;border-radius:26px;background:linear-gradient(150deg,rgba(20,28,56,.8),rgba(10,15,32,.7));border:1px solid var(--stroke);backdrop-filter:blur(16px);box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:hidden;position:relative}
+.release-card::after{content:"";position:absolute;width:420px;height:420px;right:-160px;top:-180px;border-radius:50%;background:radial-gradient(circle,rgba(155,92,255,.30),transparent 65%);filter:blur(20px);pointer-events:none}
+.date-badge{display:inline-flex;flex-direction:column;gap:2px;padding:18px 22px;border-radius:18px;width:max-content;background:linear-gradient(135deg,rgba(108,123,255,.25),rgba(155,92,255,.18));border:1px solid var(--stroke)}
+.date-badge b{font-size:34px;letter-spacing:-.03em;line-height:1}
+.date-badge span{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#aab5dd}
+.timeline{list-style:none;padding:0;margin:18px 0 0;position:relative}
+.timeline::before{content:"";position:absolute;left:8px;top:10px;bottom:10px;width:2px;border-radius:2px;background:linear-gradient(180deg,#6c7bff,#9b5cff,transparent)}
+.timeline li{position:relative;padding:0 0 18px 32px;color:#cdd6f5;font-size:15.5px;line-height:1.5}
+.timeline li:last-child{padding-bottom:0}
+.timeline li::before{content:"";position:absolute;left:2px;top:7px;width:14px;height:14px;border-radius:50%;background:#0b1022;border:3px solid #7c8bff;box-shadow:0 0 14px rgba(108,123,255,.7)}
+
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.step{padding:26px;border-radius:var(--radius);background:rgba(14,20,40,.55);border:1px solid var(--stroke);transition:transform .35s,border-color .35s}
+.step:hover{transform:translateY(-5px);border-color:rgba(120,140,255,.4)}
+.step .num{font-size:13px;font-weight:800;letter-spacing:.1em;color:#8f9bff;margin-bottom:14px}
+.step h3{margin:0 0 8px;font-size:18px}
+.step p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
+
+.cta{margin:20px 0 80px;padding:56px 40px;border-radius:30px;text-align:center;position:relative;overflow:hidden;background:linear-gradient(140deg,rgba(108,123,255,.22),rgba(155,92,255,.14) 50%,rgba(45,226,230,.12));border:1px solid rgba(130,150,255,.3);box-shadow:0 30px 90px rgba(60,70,180,.25)}
+.cta::before{content:"";position:absolute;inset:-2px;border-radius:32px;padding:2px;pointer-events:none;background:linear-gradient(120deg,#6c7bff,#9b5cff,#2de2e6,#6c7bff);background-size:300% 300%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:borderFlow 6s linear infinite;opacity:.8}
+@keyframes borderFlow{to{background-position:300% 0}}
+.cta h2{margin-bottom:12px}
+.cta .lead{margin:0 auto 28px}
+.cta .actions{justify-content:center}
+.dl-note{display:inline-flex;align-items:center;gap:8px;margin-top:16px;color:#9aa6c9;font-size:13px}
+
+footer{border-top:1px solid rgba(120,140,255,.12);padding:34px 0 44px;color:var(--muted);font-size:14px}
+.foot{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+.foot a{color:#a9b6ff;text-decoration:none;transition:.2s}
+.foot a:hover{color:#fff}
+.foot-links{display:flex;gap:18px;flex-wrap:wrap}
+.foot-brand{display:flex;align-items:center;gap:10px}
+.foot-brand .logo-mark{width:22px;height:22px;font-size:12px;border-radius:7px}
+
+#glow{position:fixed;width:520px;height:520px;border-radius:50%;pointer-events:none;z-index:-1;opacity:.5;background:radial-gradient(circle,rgba(108,123,255,.16),transparent 62%);transform:translate(-50%,-50%);transition:left .15s ease-out,top .15s ease-out}
+
+/* ===== auth modal ===== */
+.modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(4,7,16,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.modal.open{display:flex;animation:modalIn .25s ease both}
+@keyframes modalIn{from{opacity:0}to{opacity:1}}
+.auth-card{width:100%;max-width:420px;padding:28px;border-radius:24px;background:linear-gradient(160deg,rgba(22,30,58,.98),rgba(10,15,32,.98));border:1px solid rgba(130,150,255,.28);box-shadow:0 30px 90px rgba(0,0,0,.6);position:relative;animation:cardIn .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+.auth-card .close{position:absolute;right:16px;top:16px;width:32px;height:32px;border-radius:10px;border:1px solid var(--stroke);background:rgba(120,140,255,.08);color:#cbd4f5;font-size:18px;cursor:pointer;line-height:1}
+.auth-tabs{display:flex;padding:4px;gap:4px;border-radius:14px;background:rgba(120,140,255,.1);margin-bottom:20px}
+.auth-tab{flex:1;padding:10px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;transition:.25s}
+.auth-tab.active{background:linear-gradient(135deg,#5b6bff,#9b5cff);color:#fff;box-shadow:0 6px 20px rgba(108,123,255,.35)}
+.auth-card h3{margin:0 0 6px;font-size:24px;letter-spacing:-.02em}
+.auth-card .hint{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.5}
+.auth-form{display:flex;flex-direction:column;gap:12px}
+.field{display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:13px;background:rgba(8,12,26,.75);border:1px solid var(--stroke);transition:border-color .2s,box-shadow .2s}
+.field:focus-within{border-color:rgba(130,150,255,.65);box-shadow:0 0 0 3px rgba(108,123,255,.15)}
+.field svg{width:17px;height:17px;color:#8f9bff;flex:0 0 auto}
+.field input{flex:1;min-width:0;padding:13px 0;border:0;outline:0;background:transparent;color:var(--text);font-family:inherit;font-size:15px}
+.field input::placeholder{color:#6f7ba0}
+.auth-error{display:none;padding:10px 12px;border-radius:11px;background:rgba(255,80,110,.12);border:1px solid rgba(255,80,110,.35);color:#ffb3c1;font-size:13px;line-height:1.4}
+.auth-submit{margin-top:4px;width:100%}
+.auth-switch{margin-top:16px;text-align:center;font-size:13px;color:var(--muted)}
+.auth-switch button{border:0;background:none;color:#9fb0ff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:0}
+.acc-note{margin-top:14px;text-align:center;font-size:12px;color:#7e8ab0}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);z-index:120;padding:12px 20px;border-radius:14px;background:rgba(16,23,46,.96);border:1px solid rgba(130,150,255,.35);color:#e8edff;font-size:14px;font-weight:600;box-shadow:0 16px 50px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:1000px){
+  .hero-visual{opacity:.35;right:-160px;transform:translateY(-50%) scale(.9)}
+  .grid,.steps{grid-template-columns:repeat(2,1fr)}
+  .release-card{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  .nav-links{display:none}
+  .hero{padding-top:120px;min-height:auto}
+  .grid,.steps{grid-template-columns:1fr}
+  .hero-visual{display:none}
+  section{padding:64px 0}
+  .release-card{padding:24px}
+  .cta{padding:40px 22px;margin-bottom:56px}
+  .hero-meta{gap:18px}
+  .cd{min-width:62px;padding:10px 10px}
+  .cd b{font-size:22px}
+  .countdown{gap:8px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="bg"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
+<canvas id="stars"></canvas>
+<div id="glow"></div>
+
+<nav class="nav">
+  <a class="logo" href="#"><img src="/favicon.png" alt="" width="26" height="26" style="border-radius:8px;box-shadow:0 0 18px rgba(108,123,255,.6)"><span id="navTitle">EclipseLauncher</span></a>
+  <div class="nav-links">
+    <a href="#features">Возможности</a>
+    <a href="#release-section">Релиз</a>
+    <a href="#download">Скачать</a>
+  </div>
+  <button id="authBtn" class="btn ghost btn-mini auth-btn" type="button">Войти</button>
+</nav>
+
+<header class="hero wrap">
+  <div class="badge"><span class="dot"></span><span id="badgeText">Релиз совсем скоро · 30 декабря</span></div>
+  <h1><span id="title">Eclipse<span class="grad">Launcher</span></span></h1>
+  <p class="sub" id="subtitle"></p>
+  <p class="desc" id="hero"></p>
+  <div class="actions">
+    <a id="dl" class="btn primary" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 19h16"/></svg>
+      <span id="dlText">Скачать лаунчер</span>
+    </a>
+    <a id="tg" class="btn ghost" href="#" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3l-3 14.1c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2L7.2 12.7 2.7 11.3c-1-.3-1-1 .2-1.5L20.3 3c.8-.3 1.5.2 1.6 1.3z"/></svg>
+      <span id="tgText">Telegram канал</span>
+    </a>
+  </div>
+  <div class="hero-meta" id="heroStats"></div>
+  <div class="countdown" id="countdown" aria-label="До релиза">
+    <div class="cd"><b id="cdD">00</b><span>дней</span></div>
+    <div class="cd"><b id="cdH">00</b><span>часов</span></div>
+    <div class="cd"><b id="cdM">00</b><span>минут</span></div>
+    <div class="cd"><b id="cdS">00</b><span>секунд</span></div>
+  </div>
+
+  <div class="hero-visual" aria-hidden="true">
+    <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+    <div class="core">
+      <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"><path d="M32 8L54 20v24L32 56 10 44V20L32 8z" fill="rgba(255,255,255,.18)"/><path d="M32 8v24m0 0L54 20M32 32L10 20m22 12v24" stroke="rgba(255,255,255,.85)"/></svg>
+    </div>
+    <div class="sat s1"><span class="chip" style="left:110px;top:-110px">⚡ Быстрая установка</span></div>
+    <div class="sat s2"><span class="chip" style="left:-150px;top:80px">🎨 Скины</span></div>
+    <div class="sat s3"><span class="chip" style="left:105px;top:155px">☁ Облако</span></div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="reveal"><span class="eyebrow">Возможности</span><h2>Всё для игры — <span class="grad">в одном лаунчере</span></h2>
+    <p class="lead">EclipseLauncher ставит нужные версии и моды сам. Вам остаётся выбрать и играть.</p></div>
+    <div class="grid" id="featuresGrid"></div>
+  </div>
+</section>
+
+<section id="release-section">
+  <div class="wrap">
+    <div class="release-card reveal">
+      <div>
+        <span class="eyebrow">Релиз</span>
+        <h2>Что нового</h2>
+        <div class="date-badge"><span>Дата релиза</span><b id="releaseDate">—</b></div>
+        <div class="hero-meta" style="margin-top:22px">
+          <div class="meta"><b>1.0</b><span>версия лаунчера</span></div>
+          <div class="meta"><b>3</b><span>способа установки</span></div>
+        </div>
+      </div>
+      <div>
+        <p class="lead">Мы готовили этот релиз для комфортной игры. Вот главные изменения.</p>
+        <ul class="timeline" id="changelog"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="reveal"><span class="eyebrow">Как начать</span><h2>Три шага до игры</h2></div>
+    <div class="steps" id="stepsGrid"></div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="cta reveal">
+      <span class="eyebrow" style="justify-content:center">Скачать</span>
+      <h2 id="ctaTitle">Готовы начать?</h2>
+      <p class="lead" id="ctaText">Скачайте EclipseLauncher, установите и играйте. Новости и общение — в нашем Telegram.</p>
+      <div class="actions">
+        <a id="dl2" class="btn primary" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 19h16"/></svg>
+          <span id="dl2Text">Скачать EclipseLauncher</span>
+        </a>
+        <a id="tg2" class="btn ghost" href="#" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3l-3 14.1c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2L7.2 12.7 2.7 11.3c-1-.4-1-1 .2-1.5L20.3 3c.8-.3 1.5.2 1.6 1.3z"/></svg>
+          <span id="tg2Text">Открыть Telegram</span>
+        </a>
+      </div>
+      <div class="dl-note" id="dlNote" style="display:none">🔒 Скачивание лаунчера скоро откроется. Следите за новостями в Telegram.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div class="foot-brand"><span class="logo-mark">✦</span><span>© <span id="year"></span> <span id="footTitle">EclipseLauncher</span>. <span id="footText">Все права защищены.</span></span></div>
+    </div>
+    <div class="foot-links" id="footLinks"></div>
+  </div>
+</footer>
+
+<div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authHeading">
+  <div class="auth-card">
+    <button class="close" id="authClose" type="button" aria-label="Закрыть">✕</button>
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-auth-tab="login" type="button">Вход</button>
+      <button class="auth-tab" data-auth-tab="register" type="button">Регистрация</button>
+    </div>
+    <h3 id="authHeading">Вход в аккаунт</h3>
+    <p class="hint" id="authHint">Войдите в аккаунт EclipseLauncher. Он же подойдёт для лаунчера.</p>
+    <form class="auth-form" id="authForm" novalidate>
+      <label class="field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg>
+        <input id="authEmail" type="email" placeholder="Почта" autocomplete="email" spellcheck="false">
+      </label>
+      <label class="field" id="nickWrap" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+        <input id="authNick" type="text" placeholder="Ник в Minecraft" maxlength="16" spellcheck="false" autocomplete="username">
+      </label>
+      <div class="field" id="codeWrap" style="display:none;gap:8px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg>
+        <input id="authCode" type="text" placeholder="Код из письма" maxlength="6" inputmode="numeric" spellcheck="false">
+        <button id="authSend" type="button" style="flex:none;border:1px solid var(--stroke);background:rgba(120,140,255,.14);color:#d7ddff;font-family:inherit;font-weight:700;font-size:12.5px;padding:8px 12px;border-radius:10px;cursor:pointer;white-space:nowrap">Получить код</button>
+      </div>
+      <label class="field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+        <input id="authPass" type="password" placeholder="Пароль" autocomplete="current-password">
+      </label>
+      <label class="field" id="pass2Wrap" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/><path d="M9 16l2 2 4-4"/></svg>
+        <input id="authPass2" type="password" placeholder="Пароль ещё раз" autocomplete="new-password">
+      </label>
+      <div class="auth-error" id="authError"></div>
+      <button class="btn primary auth-submit" id="authSubmit" type="submit">Войти</button>
+    </form>
+    <div class="auth-switch" id="authSwitch"></div>
+    <div class="acc-note">Один аккаунт для сайта и лаунчера EclipseLauncher.</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ===== helpers ===== */
+const $ = (id) => document.getElementById(id);
+let state = { content: null, account: null, token: localStorage.getItem('ecl_token') || '' };
+const ICONS = [
+  '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>',
+  '<path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
+  '<path d="M4 7h16v12H4z"/><path d="M4 7l4-4h8l4 4M9 12h6"/>',
+  '<path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1m0-12.8l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/>',
+  '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  '<circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/>'
+];
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function formatDate(v) {
+  const d = new Date(v + 'T00:00:00');
+  if (isNaN(d)) return v || '—';
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function safeUrl(u) {
+  const s = String(u || '').trim();
+  return /^(https?:\/\/|\/)/i.test(s) ? s : '#';
+}
+function setLink(el, url) {
+  if (!el) return;
+  el.href = safeUrl(url);
+  if (/^https?:/i.test(el.href)) { el.target = '_blank'; el.rel = 'noopener'; }
+}
+
+/* ===== render content ===== */
+function applyContent(c) {
+  state.content = c;
+  const title = c.title || 'EclipseLauncher';
+  document.title = title;
+  $('navTitle').textContent = title;
+  const titleEl = $('title'); titleEl.textContent = '';
+  const cut = title.toLowerCase().indexOf('launcher');
+  if (cut > 0) {
+    titleEl.append(title.slice(0, cut));
+    const g = document.createElement('span'); g.className = 'grad'; g.textContent = title.slice(cut); titleEl.append(g);
+  } else {
+    titleEl.textContent = title;
+  }
+  $('subtitle').textContent = c.subtitle || '';
+  $('hero').textContent = c.heroText || '';
+  $('badgeText').textContent = c.badgeText || '';
+  $('releaseDate').textContent = formatDate(c.releaseDate || '');
+  $('ctaTitle').textContent = c.ctaTitle || '';
+  $('ctaText').textContent = c.ctaText || '';
+  $('footTitle').textContent = title;
+  $('footText').textContent = c.footerText || 'Все права защищены.';
+  setLink($('tg'), c.telegramUrl); setLink($('tg2'), c.telegramUrl);
+  $('tgText').textContent = c.tgLabel || 'Telegram канал';
+  $('tg2Text').textContent = c.tgLabel || 'Открыть Telegram';
+
+  // download availability
+  const dlOn = c.downloadEnabled === true;
+  for (const id of ['dl', 'dl2']) {
+    const el = $(id);
+    if (dlOn) {
+      el.classList.remove('disabled');
+      el.classList.add('primary');
+      el.style.pointerEvents = '';
+      el.removeAttribute('aria-disabled');
+      setLink(el, c.downloadUrl || '/api/download');
+    } else {
+      el.classList.add('disabled');
+      el.classList.remove('primary');
+      el.removeAttribute('href');
+      el.setAttribute('aria-disabled', 'true');
+      el.style.pointerEvents = 'none';
+    }
+  }
+  $('dlText').textContent = dlOn ? (c.dlLabel || 'Скачать лаунчер') : 'Скачивание скоро';
+  $('dl2Text').textContent = dlOn ? ('Скачать ' + title) : 'Скачивание скоро';
+  $('dlNote').style.display = dlOn ? 'none' : '';
+
+  // stats
+  const stats = $('heroStats'); stats.innerHTML = '';
+  for (const s of c.stats || []) {
+    const d = document.createElement('div'); d.className = 'meta';
+    const b = document.createElement('b'); b.textContent = s.value || '';
+    const sp = document.createElement('span'); sp.textContent = s.label || '';
+    d.append(b, sp); stats.append(d);
+  }
+
+  // features
+  const grid = $('featuresGrid'); grid.innerHTML = '';
+  (c.features || []).forEach((f, i) => {
+    const card = document.createElement('div');
+    card.className = 'feature reveal d' + ((i % 6) + 1);
+    const ic = document.createElement('div'); ic.className = 'f-icon';
+    ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[i % ICONS.length] + '</svg>';
+    const h3 = document.createElement('h3'); h3.textContent = f.title || '';
+    const p = document.createElement('p'); p.textContent = f.text || '';
+    card.append(ic, h3, p);
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+    grid.append(card);
+  });
+
+  // changelog
+  const ul = $('changelog'); ul.innerHTML = '';
+  (c.changelog || []).forEach((x) => { const li = document.createElement('li'); li.textContent = x; ul.append(li); });
+
+  // steps
+  const steps = $('stepsGrid'); steps.innerHTML = '';
+  (c.steps || []).forEach((s, i) => {
+    const d = document.createElement('div'); d.className = 'step reveal d' + ((i % 3) + 1);
+    const num = document.createElement('div'); num.className = 'num'; num.textContent = 'ШАГ ' + String(i + 1).padStart(2, '0');
+    const h3 = document.createElement('h3'); h3.textContent = s.title || '';
+    const p = document.createElement('p'); p.textContent = s.text || '';
+    d.append(num, h3, p); steps.append(d);
+  });
+
+  // footer links
+  const fl = $('footLinks'); fl.innerHTML = '';
+  (c.footerLinks || []).forEach((l) => {
+    const a = document.createElement('a'); a.textContent = l.label || 'Ссылка'; a.href = safeUrl(l.url);
+    if (/^https?:/i.test(a.href)) { a.target = '_blank'; a.rel = 'noopener'; }
+    fl.append(a);
+  });
+
+  observer.disconnect();
+  document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+  initCountdown(c.releaseDate);
+}
+
+/* ===== countdown ===== */
+let cdTimer = null;
+function initCountdown(dateStr) {
+  const box = $('countdown');
+  const target = new Date((dateStr || '2026-12-30') + 'T00:00:00').getTime();
+  if (isNaN(target)) { box.style.display = 'none'; return; }
+  const pad = (n) => String(n).padStart(2, '0');
+  const tick = () => {
+    let diff = target - Date.now();
+    if (diff <= 0) {
+      box.style.display = 'none';
+      clearInterval(cdTimer);
+      return;
+    }
+    box.style.display = '';
+    const d = Math.floor(diff / 86400000); diff -= d * 86400000;
+    const h = Math.floor(diff / 3600000); diff -= h * 3600000;
+    const m = Math.floor(diff / 60000); diff -= m * 60000;
+    const s = Math.floor(diff / 1000);
+    $('cdD').textContent = pad(d); $('cdH').textContent = pad(h);
+    $('cdM').textContent = pad(m); $('cdS').textContent = pad(s);
+  };
+  tick();
+  clearInterval(cdTimer);
+  cdTimer = setInterval(tick, 1000);
+}
+
+/* ===== scroll reveal ===== */
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); observer.unobserve(e.target); } });
+}, { threshold: .12, rootMargin: '0px 0px -40px 0px' });
+
+/* ===== auth ===== */
+function setAuthTab(tab) {
+  const isReg = tab === 'register';
+  const isReset = tab === 'reset';
+  document.querySelectorAll('.auth-tab').forEach((b) => b.classList.toggle('active', b.dataset.authTab === tab));
+  document.querySelector('.auth-tabs').style.display = isReset ? 'none' : '';
+  $('authHeading').textContent = isReset ? 'Сброс пароля' : (isReg ? 'Создать аккаунт' : 'Вход в аккаунт');
+  $('authHint').textContent = isReset ? 'Укажите почту, получите код из письма и придумайте новый пароль.' : (isReg ? 'Придумайте почту, ник и пароль. Этот аккаунт сразу подойдёт для входа в лаунчер.' : 'Войдите в аккаунт EclipseLauncher. Он же подойдёт для лаунчера.');
+  $('nickWrap').style.display = isReg ? '' : 'none';
+  $('codeWrap').style.display = isReset ? '' : 'none';
+  $('pass2Wrap').style.display = (isReg || isReset) ? '' : 'none';
+  $('authPass').placeholder = isReset ? 'Новый пароль' : 'Пароль';
+  $('authPass').autocomplete = isReg || isReset ? 'new-password' : 'current-password';
+  $('authSubmit').textContent = isReset ? 'Сменить пароль' : (isReg ? 'Создать аккаунт' : 'Войти');
+  $('authError').style.display = 'none';
+  $('authSwitch').innerHTML = isReset
+    ? 'Вспомнили пароль? <button type="button" data-switch="login">Войти</button>'
+    : (isReg
+      ? 'Уже есть аккаунт? <button type="button" data-switch="login">Войти</button>'
+      : 'Нет аккаунта? <button type="button" data-switch="register">Зарегистрироваться</button> · <button type="button" data-switch="reset">Забыли пароль?</button>');
+  $('authModal').dataset.tab = tab;
+  $('authSwitch').querySelectorAll('[data-switch]').forEach((sw) => sw.addEventListener('click', () => setAuthTab(sw.dataset.switch)));
+}
+function openAuth(tab) {
+  $('authModal').classList.add('open');
+  setAuthTab(tab || 'login');
+  setTimeout(() => $('authEmail').focus(), 80);
+}
+function closeAuth() { $('authModal').classList.remove('open'); }
+function showError(msg) { const e = $('authError'); e.textContent = msg; e.style.display = 'block'; }
+function updateAuthButton() {
+  const b = $('authBtn');
+  if (state.account) {
+    b.textContent = state.account.nick;
+    b.title = 'Нажмите, чтобы выйти';
+    b.classList.add('logged');
+  } else {
+    b.textContent = 'Войти';
+    b.title = '';
+    b.classList.remove('logged');
+  }
+}
+async function loadMe() {
+  if (!state.token) return;
+  try {
+    const r = await fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + state.token } });
+    if (!r.ok) throw new Error('bad');
+    const j = await r.json();
+    state.account = j.account;
+  } catch {
+    state.token = ''; localStorage.removeItem('ecl_token'); state.account = null;
+  }
+  updateAuthButton();
+}
+async function submitAuth(e) {
+  e.preventDefault();
+  const tab = $('authModal').dataset.tab || 'login';
+  const email = $('authEmail').value.trim();
+  const password = $('authPass').value;
+  const body = { email, password };
+  if (tab === 'register' || tab === 'reset') {
+    body.password2 = $('authPass2').value;
+    if (password.length < 6) return showError('Пароль должен быть не короче 6 символов');
+    if (password !== body.password2) return showError('Пароли не совпадают');
+  }
+  if (tab === 'register') {
+    body.nick = $('authNick').value.trim();
+    if (!body.nick) return showError('Введите ник');
+  }
+  if (tab === 'reset') body.code = $('authCode').value.trim();
+  const btn = $('authSubmit'); btn.disabled = true;
+  try {
+    if (tab === 'reset') {
+      const r = await fetch('/api/auth/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || 'Не получилось. Попробуйте ещё раз');
+      $('authForm').reset();
+      setAuthTab('login');
+      toast('Пароль изменён. Теперь войдите с новым паролем.');
+      return;
+    }
+    const r = await fetch('/api/auth/' + tab, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || 'Не получилось. Попробуйте ещё раз');
+    state.token = j.token; localStorage.setItem('ecl_token', j.token);
+    state.account = j.account;
+    updateAuthButton();
+    closeAuth();
+    $('authForm').reset();
+    toast(tab === 'register' ? 'Аккаунт создан. Добро пожаловать, ' + j.account.nick + '!' : 'Вы вошли как ' + j.account.nick);
+  } catch (err) {
+    showError(err.message || String(err));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+let resetTimer = 0;
+$('authSend').addEventListener('click', async () => {
+  if (resetTimer) return;
+  const email = $('authEmail').value.trim();
+  if (!email) return showError('Сначала введите почту');
+  const btn = $('authSend'); btn.disabled = true; $('authError').style.display = 'none';
+  try {
+    const r = await fetch('/api/auth/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || 'Не удалось отправить код');
+    toast('Если почта зарегистрирована, код отправлен на ' + email + '. Проверьте почту.');
+    let left = 30;
+    btn.textContent = 'Повторить через ' + left + ' с';
+    resetTimer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) { clearInterval(resetTimer); resetTimer = 0; btn.disabled = false; btn.textContent = 'Получить код'; return; }
+      btn.textContent = 'Повторить через ' + left + ' с';
+    }, 1000);
+  } catch (err) {
+    btn.disabled = false;
+    showError(err.message || String(err));
+  }
+});
+$('authBtn').addEventListener('click', async () => {
+  if (state.account) {
+    if (!confirm('Выйти из аккаунта ' + state.account.nick + '?')) return;
+    try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
+    state.token = ''; localStorage.removeItem('ecl_token'); state.account = null;
+    updateAuthButton(); toast('Вы вышли из аккаунта');
+  } else {
+    openAuth('login');
+  }
+});
+$('authClose').addEventListener('click', closeAuth);
+$('authModal').addEventListener('click', (e) => { if (e.target === $('authModal')) closeAuth(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAuth(); });
+document.querySelectorAll('.auth-tab').forEach((b) => b.addEventListener('click', () => setAuthTab(b.dataset.authTab)));
+$('authForm').addEventListener('submit', submitAuth);
+
+/* ===== cursor glow ===== */
+const glow = $('glow');
+if (matchMedia('(pointer:fine)').matches) {
+  addEventListener('pointermove', (e) => { glow.style.left = e.clientX + 'px'; glow.style.top = e.clientY + 'px'; }, { passive: true });
+} else { glow.style.display = 'none'; }
+
+/* ===== starfield ===== */
+(function () {
+  const cv = $('stars'); if (!cv) return;
+  const ctx = cv.getContext('2d'); let w, h, stars = [];
+  const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = cv.width = innerWidth * dpr; h = cv.height = innerHeight * dpr;
+    cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.min(110, Math.floor(innerWidth * innerHeight / 16000));
+    stars = Array.from({ length: count }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + .3, s: Math.random() * .25 + .05, a: Math.random() * Math.PI * 2, sp: Math.random() * .015 + .005 }));
+  }
+  function draw() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const st of stars) {
+      if (!reduce) { st.y -= st.s; if (st.y < -4) { st.y = innerHeight + 4; st.x = Math.random() * innerWidth; } st.a += st.sp; }
+      const alpha = .25 + .65 * Math.abs(Math.sin(st.a));
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 7);
+      ctx.fillStyle = 'rgba(190,205,255,' + alpha.toFixed(2) + ')'; ctx.fill();
+    }
+    if (!reduce) requestAnimationFrame(draw);
+  }
+  resize();
+  addEventListener('resize', () => { resize(); if (reduce) draw(); });
+  if (reduce) draw(); else requestAnimationFrame(draw);
+})();
+
+$('year').textContent = new Date().getFullYear();
+
+/* ===== init ===== */
+async function init() {
+  try {
+    const r = await fetch('/api/content');
+    if (!r.ok) throw new Error('bad');
+    applyContent(await r.json());
+  } catch {
+    applyContent({ title: 'EclipseLauncher', subtitle: 'Сборки Minecraft с модами, скинами и визуалами', heroText: 'Скачайте лаунчер, установите и играйте.', releaseDate: '2026-12-30', downloadEnabled: false, telegramUrl: 'https://t.me/eclipselaunch', features: [], steps: [], stats: [], changelog: [], footerLinks: [{ label: 'Telegram', url: 'https://t.me/eclipselaunch' }] });
+  }
+  await loadMe();
+  const authMode = new URLSearchParams(location.search).get('auth');
+  if (authMode === 'register' || authMode === 'login' || authMode === 'reset') openAuth(authMode);
+}
+init();
+</script>
+</body>
+</html>
