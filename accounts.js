@@ -165,7 +165,7 @@ async function setRole(id, role) {
   const data = await loadAccounts();
   const acc = data.accounts.find((a) => a.id === id);
   if (!acc) throw new Error('Аккаунт не найден');
-  if (acc.email === 'admin@eclipsetocs.ru' && role !== 'admin') throw new Error('Главного администратора нельзя снять');
+  if (acc.email === 'tocsikend@gmail.com' && role !== 'admin') throw new Error('Главного администратора нельзя снять');
   acc.role = role === 'admin' ? 'admin' : 'user';
   await saveAccounts(data);
   return publicAccount(acc);
@@ -256,12 +256,13 @@ async function resetPassword({ email, code, password, password2 }) {
 // Встроенный администратор: тот же аккаунт, что и в лаунчере.
 // Пароль берётся из ADMIN_ACCOUNT_PASSWORD. В коде пароля нет.
 async function ensureAdmin() {
-  const admin = { email: 'admin@eclipsetocs.ru', nick: 'TocsikEND', id: 'ECL-ADMIN-0001' };
+  const admin = { email: 'tocsikend@gmail.com', nick: 'TocsikEND', id: 'ECL-ADMIN-0001' };
   const envPass = process.env.ADMIN_ACCOUNT_PASSWORD || '';
   const data = await loadAccounts();
-  const existing = data.accounts.find((a) => a.email && a.email.toLowerCase() === admin.email);
+  const existing = data.accounts.find((a) => a.email && (a.email.toLowerCase() === admin.email.toLowerCase() || a.email.toLowerCase() === 'admin@eclipsetocs.ru' || a.id === admin.id));
   if (existing) {
     let changed = false;
+    if (existing.email !== admin.email) { existing.email = admin.email; changed = true; }
     if (existing.role !== 'admin') { existing.role = 'admin'; changed = true; }
     if (existing.subUntil !== 'lifetime') { existing.subUntil = 'lifetime'; changed = true; }
     if (envPass && !checkPassword(envPass, existing.pass)) { existing.pass = hashPassword(envPass); changed = true; }
@@ -269,7 +270,7 @@ async function ensureAdmin() {
     return;
   }
   const password = envPass || crypto.randomBytes(18).toString('base64url');
-  if (!envPass) console.warn('[Eclipse] Создан аккаунт admin@eclipsetocs.ru. Временный пароль: ' + password + ' — задайте ADMIN_ACCOUNT_PASSWORD и перезапустите сайт.');
+  if (!envPass) console.warn('[Eclipse] Создан аккаунт tocsikend@gmail.com. Временный пароль: ' + password + ' — задайте ADMIN_ACCOUNT_PASSWORD и перезапустите сайт.');
   const acc = {
     id: data.accounts.some((a) => a.id === admin.id) ? newUserId(data) : admin.id,
     email: admin.email,
@@ -289,7 +290,7 @@ async function remove(id) {
   const data = await loadAccounts();
   const acc = data.accounts.find((a) => a.id === id);
   if (!acc) throw new Error('Аккаунт не найден');
-  if (acc.email === 'admin@eclipsetocs.ru') throw new Error('Главного администратора нельзя удалить');
+  if (acc.email === 'tocsikend@gmail.com') throw new Error('Главного администратора нельзя удалить');
   data.accounts = data.accounts.filter((a) => a.id !== id);
   await saveAccounts(data);
   return true;
