@@ -31,24 +31,28 @@
 3. Создайте файл `/opt/eclipse-site/.env` (права `600`):
    ```
    PORT=80
-   ADMIN_PASSWORD=ваш_пароль_админки
-   SITE_SECRET=длинная_случайная_строка
-   ADMIN_ACCOUNT_PASSWORD=пароль_админ_аккаунта
-   DATABASE_URL=postgresql://...
-   ECL_SMTP_USER=eclipsenotifylauncher@gmail.com
-   ECL_SMTP_PASS=новый_пароль_приложения_gmail
+   ADMIN_PASSWORD="ваш_пароль_админки"
+   SITE_SECRET="длинная_случайная_строка"
+   ADMIN_ACCOUNT_PASSWORD="пароль_админ_аккаунта"
+   DATABASE_URL="postgresql://..."
+   ECL_SMTP_USER="eclipsenotifylauncher@gmail.com"
+   ECL_SMTP_PASS="новый_пароль_приложения_gmail"
    ```
    Случайную строку можно получить так: `openssl rand -hex 32`.
+   Значения берите в кавычки, если в них есть `#`, пробелы или `$`.
 4. В папке выполните:
    ```
    npm install
-   node --env-file=.env server.js
+   node server.js
    ```
-   (Node 20.6+ умеет читать `.env`; если версия старее — `export $(cat .env | xargs)` перед запуском.)
+   Сайт сам читает `.env` из своей папки (и под Node, и под Bun, и под pm2), поэтому `--env-file` не нужен.
 5. Для постоянной работы используйте systemd или pm2:
    ```
-   pm2 start server.js --name eclipse-site --node-args="--env-file=.env"
+   pm2 start server.js --name eclipse-site
    ```
+
+Проверка после запуска: в логе нет строк «ADMIN_PASSWORD не задан» и «SITE_SECRET не задан».
+Если в логе нет ошибок, значит `.env` прочитан.
 
 Если сайт отдаёт наружу порт 80, домен `eclipselauncher.zapto.org` должен указывать на статичный IP сервера.
 

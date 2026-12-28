@@ -1,1 +1,8 @@
-data/downloads/*.exe 
+node_modules/
+.env
+.env.*
+data/accounts.json
+data/db.json
+data/https/
+data/downloads_count.json
+data/downloads/*.exe

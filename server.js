@@ -1,3 +1,21 @@
+// Load .env from the site folder before anything else.
+// Node does not read .env by default, so `node server.js` (pm2, systemd) works too.
+(function loadEnvFile() {
+  try {
+    const fs0 = require('fs');
+    const path0 = require('path');
+    const raw = fs0.readFileSync(path0.join(__dirname, '.env'), 'utf8').replace(/^\uFEFF/, '');
+    for (const line of raw.split(/\r?\n/)) {
+      const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+      if (!m) continue;
+      let v = m[2];
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
+      else v = v.replace(/\s+#.*$/, '').replace(/^#.*$/, '');
+      if (process.env[m[1]] === undefined || process.env[m[1]] === '') process.env[m[1]] = v;
+    }
+  } catch {}
+})();
+
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
